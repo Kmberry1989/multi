@@ -1,10 +1,14 @@
 extends CanvasLayer
 class_name TownHUD
 
+signal board_activity_pressed
+signal return_to_town_pressed
+
 var _clock_label: Label
 var _hint_label: Label
 var _plot_label: Label
 var _message_label: Label
+var _room_code_label: Label
 
 func _ready() -> void:
 	add_to_group("town_hud")
@@ -32,8 +36,24 @@ func _ready() -> void:
 	_plot_label.text = "Plot: unassigned"
 	root.add_child(_plot_label)
 
+	_room_code_label = Label.new()
+	_room_code_label.text = ""
+	root.add_child(_room_code_label)
+
+	var board_button := Button.new()
+	board_button.name = "BoardActivityButton"
+	board_button.text = "Play a board game together"
+	board_button.pressed.connect(func(): board_activity_pressed.emit())
+	root.add_child(board_button)
+
+	var town_button := Button.new()
+	town_button.name = "ReturnToTownButton"
+	town_button.text = "Return to town"
+	town_button.pressed.connect(func(): return_to_town_pressed.emit())
+	root.add_child(town_button)
+
 	_hint_label = Label.new()
-	_hint_label.text = "Touch HUD: move left, drag right to look, tap buttons to interact"
+	_hint_label.text = "Explore your town together, or start a board game."
 	root.add_child(_hint_label)
 
 	_message_label = Label.new()
@@ -47,6 +67,9 @@ func update_clock(day: int, minute_of_day: int) -> void:
 
 func set_plot_text(value: String) -> void:
 	_plot_label.text = value
+
+func set_room_code(code: String) -> void:
+	_room_code_label.text = "Town code: %s · share with friends" % code if not code.is_empty() else ""
 
 func set_hint(value: String) -> void:
 	_hint_label.text = value

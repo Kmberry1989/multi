@@ -38,9 +38,9 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Godot 3D Multiplayer Template"
-config/description="This is a foundational template for a 3D multiplayer game, developed in Godot Engine."
-config/tags=PackedStringArray("3d", "network")
+config/name="Multi: Neighborhood Hangout"
+config/description="A cozy online hangout where friends share a town and play quick activities together."
+config/tags=PackedStringArray("3d", "multiplayer", "social", "co-op")
 run/main_scene="res://scenes/level/level.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.png"
@@ -64,6 +64,10 @@ project/assembly_name="Godot 3D Multiplayer Template"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/OpenStylized3D/plugin.cfg", "res://addons/controller_icons/plugin.cfg", "res://addons/deep_raycast_3d/plugin.cfg", "res://addons/flowing-sky/plugin.cfg", "res://addons/simplegrasstextured/plugin.cfg")
+
+[multi]
+
+session_service_url="http://127.0.0.1:8787"
 
 [input]
 

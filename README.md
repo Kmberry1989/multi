@@ -1,66 +1,84 @@
-# Godot 3D Multiplayer Template
+# Multi: Neighborhood Hangout
 
-This is a foundational template for a 3D multiplayer game, developed in Godot Engine 4.5. It offers a starting structure for your next multiplayer project, including essential functionalities for players to interact and communicate in real-time.
+**Multi** is a desktop-first online hangout for friends. Meet in a shared 3D town, play a quick activity together, earn decorations, and return later to keep building the same private neighborhood.
 
+The town is the home base. Board turns and short microgame rounds are the first activity path; karting and brawling remain in the project as optional modes while the core friend session is brought together.
 
-> This template is also available on the [Godot Asset Library](https://godotengine.org/asset-library/asset/3377) and [Godot Asset Store](https://store-beta.godotengine.org/asset/devmoreir4/godot-3d-multiplayer-template/).
+## The session loop
 
-## Key Features
+1. Choose a neighbor and create a private town, or enter a friend’s 8-character code.
+2. Meet in the town plaza and chat, explore, garden, or visit the shared homes.
+3. Start the board activity and its short microgame rounds from the town activity flow.
+4. Use the rewards for cosmetic and town decoration progress.
+5. Leave and return later; the group town is saved by its dedicated server.
 
-This template provides everything you need to kickstart your multiplayer game development:
+Town codes are private invite credentials. Share them with people you trust. A code can be rotated to invalidate the old invite. Multi has no public room browser or account system in this first version.
 
-* **Network System:** A base for managing client-server connections, allowing multiple players to connect and interact within the same environment.
-* **Player Management:** Easily add multiple players to the game, controlling their interactions and movement in a 3D space.
-* **Real-Time Synchronization:** Player movements and animations are smoothly synchronized, ensuring a consistent experience for everyone.
-* **Player Name Displayed:** Each player's nickname is shown above their character for easy identification.
-* **Player Skin Selection:** Players can choose from four skin options (red, green, blue, or yellow) to personalize their avatars.
-* **Global Multiplayer Chat:** An integrated chat system allows players to communicate in real-time with everyone in the game.
-* **Multiplayer Inventory System:** Server-authoritative inventory management with 20-slot grid layout, real-time drag-and-drop functionality.
+## Requirements
 
-## How to Run the Project
+- Godot **4.7** (the project is authored for Godot 4.7; older 4.5 notes are obsolete).
+- Node.js 20 or newer for the local session service.
+- For internet play, one Linux host running the session service and Godot dedicated servers, with HTTPS for the service and the configured UDP port range open.
 
-Follow these simple steps to get the template up and running:
+## Run locally
 
-1. **Clone or Download:** Obtain the repository by cloning it via Git or downloading the ZIP file.
-2. **Open in Godot Engine:** Load the project in your [Godot Engine](https://godotengine.org) installation.
-3. **Execute:** Press <kbd>F5</kbd> or click `Run Project` in the Godot editor.
-
-<br>
-
-To test the multiplayer functionality locally:
-Go to `Debug` > `Customize Run Instances`, then enable `Enable Multiple Instances` and set the number of instances you want to run simultaneously.
-
-## Dedicated Server
-
-To run the project as a dedicated server (headless mode), use the provided script:
+Start the room service in one terminal:
 
 ```bash
-./run_headless_server.sh
+cd session-service
+npm start
 ```
 
-Ensure the script has execution permissions (`chmod +x run_headless_server.sh`) and that the `godot` binary is in your system `PATH`.
+Open the project in Godot and run it. Choose a character, then select **Create Town**. A second game instance can join with the displayed town code. Use Godot’s multiple-run instances for a same-machine check.
+
+The default service URL is `http://127.0.0.1:8787`, set by `multi/session_service_url` in `project.godot`. The local service creates one headless Godot process per town, assigns a UDP port from `19000–19099`, and stores private town state in `session-service/.data/`. The service requires the Godot executable on `PATH` and launches this project directory.
+
+## Host the service
+
+Run the service and game processes together on a persistent Linux machine. Put an HTTPS reverse proxy in front of the HTTP service and route the configured UDP range to that machine. Set:
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `MULTI_SESSION_HOST` | HTTP bind address | `0.0.0.0` |
+| `MULTI_SESSION_PORT` | HTTP service port | `8787` |
+| `MULTI_PUBLIC_HOST` | Public hostname or IP returned to game clients | `127.0.0.1` |
+| `MULTI_UDP_PORT_START` / `MULTI_UDP_PORT_END` | Dedicated-server UDP range | `19000` / `19099` |
+| `MULTI_MAX_ACTIVE_ROOMS` | Concurrent room process limit | `20` |
+| `MULTI_SESSION_DATA_DIR` | Persistent room registry and town save root | `session-service/.data` |
+| `MULTI_PROJECT_PATH` | Godot project launched for each room | Repository root |
+| `MULTI_GODOT_BIN` | Godot executable | `godot` |
+
+Set `multi/session_service_url` in the exported game to the deployed HTTPS service URL before distributing it. Vercel can host a landing page, but it cannot run these persistent Godot server processes or expose their UDP ports.
+
+## Session service API
+
+- `POST /api/rooms` creates a private group town and starts its dedicated server.
+- `POST /api/rooms/join` accepts `{ "code": "ABCDEFGH" }` and returns the connection details.
+- `POST /api/rooms/rotate` accepts the current code plus the `ownerToken` returned only by `POST /api/rooms`, then returns a replacement invite code. Joining clients never receive the owner token.
+- `GET /health` reports service health and active server count.
+
+The service stores stable group IDs and room tokens separately from invite codes. A rotated code keeps the same town save. Dedicated servers verify the room token before registering players; town state is server-authoritative and saved to the configured persistent data directory.
+
+Run the service checks with:
+
+```bash
+cd session-service
+npm test
+```
 
 ## Controls
 
-* <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move.
-* <kbd>Shift</kbd> to run.
-* <kbd>Space</kbd> to jump.
-* <kbd>Esc</kbd> to quit.
-* <kbd>Ctrl</kbd> to hide/show chat.
-* <kbd>B</kbd> to toggle inventory.
-* <kbd>F1</kbd> to add random test item (debug).
-* <kbd>F2</kbd> to print inventory contents (debug).
+- `W` `A` `S` `D`: move
+- `Shift`: run
+- `Space`: jump
+- `Esc`: quit
+- `Ctrl`: hide or show chat
+- `B`: toggle inventory
 
-<!-- ## Screenshots
+Touch controls remain available in the project but are not the first release target.
 
-<img src="./.github/img1.png" alt="Image Example" width="700px">
-<img src="./.github/img4.PNG" alt="Image Example" width="700px">
-<img src="./.github/img3.png" alt="Image Example" width="700px"> -->
+## Current scope
 
-## Contributing
+This repository contains the Godot game and the self-hostable session service. The public internet service has not been deployed from this repo, so remote codes only work after the service and dedicated-server host are configured. No matchmaking, account system, paid economy, or gameplay advantage purchases are part of the current concept.
 
-If you want to contribute to this project, please refer to our [Contributing Guidelines](CONTRIBUTING.md).
-
-## Credits
-
-* [3D-Godot-Robot-Platformer-Character](https://github.com/AGChow/3D-Godot-Robot-Platformer-Character) (CC0)
+See `BOARD_GAME_README.md` and `BOARD_GAME_QUICKSTART.md` for the existing board-game implementation. See `CONTRIBUTING.md` for contribution guidance.

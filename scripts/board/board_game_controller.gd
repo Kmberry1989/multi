@@ -72,6 +72,10 @@ func start_board_game(players: Array = []) -> void:
 		push_error("BoardGameController: Missing managers")
 		return
 	
+	for token in player_tokens.values():
+		if is_instance_valid(token):
+			token.queue_free()
+	player_tokens.clear()
 	game_active = true
 	round_count = 0
 	

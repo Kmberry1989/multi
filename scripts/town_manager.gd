@@ -1,7 +1,7 @@
 extends Node3D
 class_name TownManager
 
-const SAVE_PATH := "user://town_state.json"
+const DEFAULT_SAVE_PATH := "user://town_state.json"
 const CHECKPOINT_INTERVAL := 8.0
 const CLOCK_STEP_SECONDS := 1.0
 const CLOCK_STEP_MINUTES := 10
@@ -37,6 +37,10 @@ func _ready() -> void:
 	_emit_clock()
 	_emit_local_plot_text()
 
+func _exit_tree() -> void:
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		_save_state()
+
 func _process(delta: float) -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
@@ -62,8 +66,9 @@ func _initialize_state() -> void:
 		_load_or_create_state()
 
 func _load_or_create_state() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var save_path := _save_path()
+	if FileAccess.file_exists(save_path):
+		var file := FileAccess.open(save_path, FileAccess.READ)
 		if file:
 			var parsed = JSON.parse_string(file.get_as_text())
 			if parsed is Dictionary:
@@ -334,9 +339,15 @@ func _update_crop_growth() -> void:
 		town_state.plots[i] = plot_dict
 
 func _save_state() -> void:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	var file := FileAccess.open(_save_path(), FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(town_state.to_dict(), "\t"))
+
+func _save_path() -> String:
+	var configured_path := OS.get_environment("MULTI_ROOM_SAVE_PATH")
+	return configured_path if not configured_path.is_empty() else DEFAULT_SAVE_PATH
 
 func _broadcast_town_state() -> void:
 	var state_dict := town_state.to_dict()

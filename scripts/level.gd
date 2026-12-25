@@ -35,16 +35,18 @@ func _ready() -> void:
 	multiplayer_chat.hide()
 	multiplayer_chat.set_process_input(true)
 
-	main_menu.host_pressed.connect(_on_host_pressed)
-	main_menu.join_pressed.connect(_on_join_pressed)
 	main_menu.quit_pressed.connect(_on_quit_pressed)
 	main_menu.character_changed.connect(_update_preview_model)
+	main_menu.connection_requested.connect(_on_connection_requested)
 
 	inventory_ui.inventory_closed.connect(_on_inventory_closed)
 	multiplayer_chat.message_sent.connect(_on_chat_message_sent)
 
 	Network.player_connected.connect(_on_player_connected)
 	Network.server_disconnected.connect(_on_server_disconnected)
+	Network.room_joined.connect(_on_room_joined)
+	Network.room_connection_rejected.connect(_on_room_connection_rejected)
+	Network.connection_failed.connect(_on_connection_failed)
 	multiplayer.peer_disconnected.connect(_remove_player)
 
 	game_director = _ensure_game_director()
@@ -60,6 +62,8 @@ func _ready() -> void:
 	town_manager.local_message.connect(_on_town_message)
 	town_manager.clock_changed.connect(_on_clock_changed)
 	town_manager.plot_text_changed.connect(_on_plot_text_changed)
+	town_hud.board_activity_pressed.connect(func(): start_festival_activity("board"))
+	town_hud.return_to_town_pressed.connect(func(): game_director.request_state_change(GameDirector.State.TOWN))
 
 	_setup_menu_scene()
 	if main_menu:
@@ -102,21 +106,25 @@ func _update_preview_model(character_name: String) -> void:
 		else:
 			model.animation_player.play(model.animation_player.get_animation_list()[0])
 
-func _on_host_pressed(skin: String, character_name: String) -> void:
-	main_menu.hide_menu()
-	var err = Network.start_host("", skin, character_name)
+func _on_connection_requested(address: String, port: int, token: String, code: String, skin: String, character_name: String) -> void:
+	main_menu.set_connection_status("Connecting to town %s…" % code)
+	var err = Network.join_game("", skin, address, character_name, port, token, code)
 	if err:
 		main_menu.show_menu()
-		return
-	game_director.request_state_change(GameDirector.State.TOWN)
+		main_menu.set_connection_status("Could not connect to that town. Check the code and try again.")
 
-func _on_join_pressed(skin: String, address: String, character_name: String) -> void:
-	main_menu.hide_menu()
-	var err = Network.join_game("", skin, address, character_name)
-	if err:
-		main_menu.show_menu()
-		return
+func _on_room_joined(code: String) -> void:
 	game_director.request_state_change(GameDirector.State.TOWN)
+	if town_hud:
+		town_hud.set_room_code(code)
+
+func _on_room_connection_rejected(message: String) -> void:
+	main_menu.show_menu()
+	main_menu.set_connection_status(message)
+
+func _on_connection_failed() -> void:
+	main_menu.show_menu()
+	main_menu.set_connection_status("Could not reach that town server. Try joining again.")
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
@@ -173,6 +181,8 @@ func _on_server_disconnected() -> void:
 		town_hud.visible = false
 	if mobile_controls_hud:
 		mobile_controls_hud.visible = false
+	if main_menu:
+		main_menu.set_connection_status("Your town connection ended. Rejoin with your friend’s code.")
 
 func _on_chat_message_sent(message_text: String) -> void:
 	var trimmed := message_text.strip_edges()
